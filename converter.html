@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>km ↔ miles converter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f2;
+      color: #1a1a18;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      border-radius: 12px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #6b6b68;
+      margin-bottom: 1.25rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      font-size: 18px;
+      padding: 10px 14px;
+      border: 0.5px solid rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      outline: none;
+      background: #fff;
+      color: #1a1a18;
+      transition: border-color 0.15s;
+    }
+
+    input[type="number"]:focus {
+      border-color: rgba(0, 0, 0, 0.4);
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.4;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      font-size: 14px;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      font-family: inherit;
+    }
+
+    .btn-active {
+      background: #e6f1fb;
+      color: #185fa5;
+      border: 1.5px solid #378add;
+    }
+
+    .btn-inactive {
+      background: #f5f5f2;
+      color: #6b6b68;
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .btn-inactive:hover {
+      background: #ebebea;
+    }
+
+    .result-box {
+      margin-top: 1.5rem;
+      padding: 1.25rem;
+      background: #f5f5f2;
+      border-radius: 8px;
+    }
+
+    .result-label {
+      font-size: 13px;
+      color: #6b6b68;
+      margin-bottom: 4px;
+    }
+
+    .result-value {
+      font-size: 32px;
+      font-weight: 500;
+      color: #1a1a18;
+    }
+
+    .placeholder {
+      text-align: center;
+    }
+
+    .placeholder p {
+      font-size: 14px;
+      color: #9a9a97;
+    }
+
+    .footnote {
+      font-size: 12px;
+      color: #9a9a97;
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    /* Dark mode */
+    @media (prefers-color-scheme: dark) {
+      body { background: #1c1c1a; color: #e8e8e4; }
+      .card { background: #2a2a27; border-color: rgba(255,255,255,0.1); }
+      .subtitle { color: #9a9a97; }
+      input[type="number"] {
+        background: #1c1c1a;
+        color: #e8e8e4;
+        border-color: rgba(255,255,255,0.15);
+      }
+      input[type="number"]:focus { border-color: rgba(255,255,255,0.3); box-shadow: 0 0 0 3px rgba(255,255,255,0.05); }
+      .btn-active { background: #0c447c; color: #b5d4f4; border-color: #185fa5; }
+      .btn-inactive { background: #1c1c1a; color: #9a9a97; border-color: rgba(255,255,255,0.1); }
+      .btn-inactive:hover { background: #252522; }
+      .result-box { background: #1c1c1a; }
+      .result-label { color: #9a9a97; }
+      .result-value { color: #e8e8e4; }
+      .placeholder p { color: #6b6b68; }
+      .footnote { color: #6b6b68; }
+    }
+  </style>
+</head>
+<body>
+
+  <div>
+    <div class="card">
+      <p class="subtitle">Enter a value and choose a direction</p>
+
+      <div class="controls">
+        <input
+          type="number"
+          id="inputVal"
+          placeholder="Enter a number"
+          min="0"
+          oninput="convert()"
+        />
+
+        <div class="btn-group">
+          <button id="btnKM" class="btn btn-active" onclick="setDir('km')">km → mi</button>
+          <button id="btnMI" class="btn btn-inactive" onclick="setDir('mi')">mi → km</button>
+        </div>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div id="placeholder" class="placeholder">
+          <p>Your result will appear here</p>
+        </div>
+        <div id="resultContent" style="display: none;">
+          <p class="result-label" id="resultLabel"></p>
+          <p class="result-value" id="resultValue"></p>
+        </div>
+      </div>
+    </div>
+
+    <p class="footnote">1 mile = 1.60934 km</p>
+  </div>
+
+  <script>
+    let direction = 'km';
+
+    function setDir(dir) {
+      direction = dir;
+
+      const btnKM = document.getElementById('btnKM');
+      const btnMI = document.getElementById('btnMI');
+
+      if (dir === 'km') {
+        btnKM.className = 'btn btn-active';
+        btnMI.className = 'btn btn-inactive';
+      } else {
+        btnMI.className = 'btn btn-active';
+        btnKM.className = 'btn btn-inactive';
+      }
+
+      convert();
+    }
+
+    function convert() {
+      const raw = document.getElementById('inputVal').value;
+      const placeholder = document.getElementById('placeholder');
+      const resultContent = document.getElementById('resultContent');
+      const label = document.getElementById('resultLabel');
+      const value = document.getElementById('resultValue');
+
+      if (raw === '' || isNaN(raw)) {
+        placeholder.style.display = 'block';
+        resultContent.style.display = 'none';
+        return;
+      }
+
+      const num = parseFloat(raw);
+      let converted, labelText, resultText;
+
+      if (direction === 'km') {
+        converted = num / 1.60934;
+        labelText = num.toLocaleString() + ' kilometer' + (num !== 1 ? 's' : '') + ' equals';
+        resultText = converted.toFixed(4) + ' miles';
+      } else {
+        converted = num * 1.60934;
+        labelText = num.toLocaleString() + ' mile' + (num !== 1 ? 's' : '') + ' equals';
+        resultText = converted.toFixed(4) + ' kilometers';
+      }
+
+      label.textContent = labelText;
+      value.textContent = resultText;
+
+      placeholder.style.display = 'none';
+      resultContent.style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
